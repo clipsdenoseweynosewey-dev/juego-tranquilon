@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pares de color</title>
+<meta name="description" content="Encuentra los pares de color antes de que se acabe el tiempo.">
+<meta name="theme-color" content="#0F1115">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pares de color">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="app">
+  <div class="top">
+    <div class="wallet" role="group" aria-label="Monedas y diamantes">
+      <span class="chip" title="Monedas">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#F5B301"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#B57F00" stroke-width="2"/></svg>
+        <strong id="coins" aria-label="Monedas">0</strong>
+      </span>
+      <span class="chip" title="Diamantes">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9z" fill="#2FB7F3"/><path d="M2 9h20M9 3l-3 6 6 12 6-12-3-6" fill="none" stroke="#0B7FB5" stroke-width="1.4" stroke-linejoin="round"/></svg>
+        <strong id="diamonds" aria-label="Diamantes">0</strong>
+      </span>
+    </div>
+    <div class="top-actions">
+      <button class="back" id="pause" type="button" hidden>Pausa</button>
+      <button class="back" id="back" type="button" hidden>Menú</button>
+    </div>
+  </div>
+  <h1 id="title">Pares de color</h1>
+
+  <div class="stats">
+    <div class="stat"><span>Puntos</span><strong id="score">0</strong></div>
+    <div class="stat"><span id="best-label">Récord</span><strong id="best">0</strong></div>
+    <div class="stat"><span>Nivel</span><strong id="level">1</strong></div>
+  </div>
+
+  <div class="timer">
+    <div class="track"><div class="fill" id="fill"></div></div>
+    <div class="time" id="time">30.0 s</div>
+  </div>
+
+  <div class="board-wrap" id="board-wrap">
+    <div class="board" id="board" role="group" aria-label="Cuadrícula de cuadrados de colores"></div>
+    <div class="overlay" id="overlay">
+      <h2 id="ov-title">Encuentra los pares</h2>
+      <p id="ov-text"></p>
+      <p class="ov-count" id="ov-count" hidden aria-hidden="true"></p>
+      <button class="play" id="continue" type="button" hidden>Continuar</button>
+    </div>
+  </div>
+
+  <p class="status" id="status" aria-live="polite"></p>
+
+  <section class="setup" id="setup">
+    <button class="play" id="play" type="button">Jugar</button>
+    <div>
+      <div class="field-label" id="mode-label">Modo de juego</div>
+      <div class="diffs modes" id="modes" role="radiogroup" aria-labelledby="mode-label"></div>
+    </div>
+    <div>
+      <div class="field-label" id="diff-label">Dificultad</div>
+      <div class="diffs" role="radiogroup" aria-labelledby="diff-label">
+        <label class="diff"><input type="radio" name="diff" value="facil" checked><span><b>Fácil</b><small>16 cuadrados</small></span></label>
+        <label class="diff"><input type="radio" name="diff" value="normal"><span><b>Normal</b><small>24 cuadrados</small></span></label>
+        <label class="diff"><input type="radio" name="diff" value="extremo"><span><b>Extremo</b><small>48 cuadrados</small></span></label>
+      </div>
+    </div>
+    <div class="setting">
+      <label for="min-time"><span>Tiempo mínimo por nivel</span><output id="min-out" for="min-time">8 s</output></label>
+      <input id="min-time" type="range" min="3" max="30" step="1" value="8">
+      <small id="hint"></small>
+    </div>
+    <div class="setting" id="zen-opts" hidden>
+      <label class="check" for="zen-slow"><input type="checkbox" id="zen-slow"><span>Cambio lento</span></label>
+      <small>Cada cuadrado se desvanece despacio al cambiar de color y el fondo del tablero va tomando el color del último toque.</small>
+    </div>
+    <div id="err-opts" hidden>
+      <div class="field-label" id="err-label">Al equivocarte</div>
+      <div class="diffs" role="radiogroup" aria-labelledby="err-label">
+        <label class="diff"><input type="radio" name="err" value="ninguna" checked><span><b>Normal</b><small>Sin castigo</small></span></label>
+        <label class="diff"><input type="radio" name="err" value="tiempo" aria-label="Penalización: pierdes 2 segundos por error, 20% más de recompensas"><span><b>Penaliz.</b><small>−2 s por error</small><em class="bonus">+20% recompensas</em></span></label>
+        <label class="diff"><input type="radio" name="err" value="instakill" aria-label="Un solo error: pierdes al primer error, 50% más de recompensas"><span><b>Un error</b><small>Pierdes al primero</small><em class="bonus">+50% recompensas</em></span></label>
+      </div>
+    </div>
+    <div class="setting" id="instant-opts" hidden>
+      <label class="check" for="instant"><input type="checkbox" id="instant"><span>Modo instantáneo</span></label>
+      <small>Sin pausa entre un nivel y el siguiente. En Reacción, los rojos aparecen sin espera.</small>
+    </div>
+    <div class="setting" id="react-opts" hidden>
+      <label class="check" for="react-nolevel"><input type="checkbox" id="react-nolevel"><span>Quitar sonido de nivel completo</span></label>
+      <label class="check" for="react-noclick"><input type="checkbox" id="react-noclick"><span>Quitar sonido de toque</span></label>
+    </div>
+    <div class="setting" id="two-opts" hidden>
+      <label class="check" for="two-sound"><input type="checkbox" id="two-sound" checked><span>Sonido de toque</span></label>
+      <small>Desactívalo para jugar sin el sonido al tocar los cuadrados. Los sonidos de nivel completo, récord y derrota se mantienen.</small>
+    </div>
+    <div class="actions">
+      <button class="shop-btn" id="shop-open" type="button" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        <span>Tienda</span>
+      </button>
+      <button class="shop-btn" id="inv-open" type="button" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+        <span>Inventario</span>
+      </button>
+      <button class="gear" id="gear" type="button" aria-label="Ajustes de audio" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.65 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+    <div class="actions">
+      <button class="shop-btn" id="badges-open" type="button" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="M8.5 14.2 7 22l5-3 5 3-1.5-7.8"/></svg>
+        <span>Insignias</span>
+      </button>
+    </div>
+  </section>
+
+  <dialog class="modal" id="audio-dialog" aria-labelledby="audio-title">
+    <div class="modal-head">
+      <h2 id="audio-title">Sonido</h2>
+      <button class="back" id="audio-close" type="button">Listo</button>
+    </div>
+    <div class="modal-body">
+      <div class="setting">
+        <label for="sound"><span>Sonido al tocar un cuadrado</span></label>
+        <select id="sound"><option value="">Sin sonido</option></select>
+        <label class="check" for="only-match"><input type="checkbox" id="only-match"><span>Sonar solo al completar un par</span></label>
+      </div>
+      <div class="setting">
+        <label for="volume"><span>Volumen de los efectos</span><output id="vol-out" for="volume">100%</output></label>
+        <input id="volume" type="range" min="0" max="100" step="5" value="100">
+      </div>
+      <div class="setting">
+        <label for="sound-record"><span>Sonido de nuevo récord</span></label>
+        <select id="sound-record"><option value="">Sin sonido</option></select>
+      </div>
+      <div class="setting">
+        <label for="sound-fail"><span>Sonido al perder sin récord</span></label>
+        <select id="sound-fail"><option value="">Sin sonido</option></select>
+      </div>
+      <div class="setting">
+        <label for="sound-half"><span>Sonido al completar con la mitad del tiempo</span></label>
+        <select id="sound-half"><option value="">Sin sonido</option></select>
+      </div>
+      <div class="setting">
+        <label for="sound-floor"><span>Sonido en el tiempo mínimo</span></label>
+        <select id="sound-floor"><option value="">Sin sonido</option></select>
+        <small>Suena en cada nivel que completes cuando ya llegaste al tiempo mínimo, sin importar cuánto sobre.</small>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="modal" id="shop-dialog" aria-label="Tienda e inventario">
+    <div class="modal-head">
+      <div class="tabs" role="tablist" aria-label="Tienda e inventario">
+        <button class="tab" id="tab-shop" role="tab" type="button" aria-selected="true" aria-controls="panel-shop">Tienda</button>
+        <button class="tab" id="tab-inv" role="tab" type="button" aria-selected="false" aria-controls="panel-inv">Inventario</button>
+      </div>
+      <button class="back" id="shop-close" type="button">Cerrar</button>
+    </div>
+    <div class="modal-body">
+      <div class="wallet" role="group" aria-label="Tu saldo">
+        <span class="chip"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#F5B301"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#B57F00" stroke-width="2"/></svg><strong id="shop-coins">0</strong></span>
+        <span class="chip"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9z" fill="#2FB7F3"/><path d="M2 9h20M9 3l-3 6 6 12 6-12-3-6" fill="none" stroke="#0B7FB5" stroke-width="1.4" stroke-linejoin="round"/></svg><strong id="shop-diamonds">0</strong></span>
+      </div>
+      <!-- TIENDA: cada artículo es una tarjeta .shop-item dentro de #shop-items. -->
+      <div id="panel-shop" role="tabpanel" aria-labelledby="tab-shop">
+        <div id="shop-items">
+          <div class="shop-item">
+            <div class="pv-grid" id="skin-sample" aria-hidden="true"></div>
+            <div class="shop-info">
+              <b>Personalizado</b>
+              <p>Pon tus propias 12 imágenes en lugar de los cuadrados originales. Le das nombre a la skin, ves cómo queda y puedes comprar todas las que quieras. Se guardan solo en este dispositivo.</p>
+              <div class="price" id="skin-price"></div>
+              <small id="skin-lack" hidden></small>
+              <button class="play" id="skin-open" type="button">Comprar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CREADOR de skin (se abre desde «Comprar» en Personalizado) -->
+      <div id="panel-create" hidden>
+        <button class="back" id="create-back" type="button">← Volver a la tienda</button>
+        <div class="setting">
+          <label for="skin-name"><span>Nombre de la skin</span><output id="name-count" for="skin-name">0/20</output></label>
+          <input id="skin-name" type="text" maxlength="20" placeholder="Ej.: Mis mascotas" autocomplete="off">
+        </div>
+        <div class="setting">
+          <label><span>Imágenes · vista previa</span><output id="img-count">0/12</output></label>
+          <div class="slots" id="skin-slots"></div>
+          <small>Toca un hueco para elegir su imagen (se recorta en cuadrado). Cada hueco sustituye a un cuadrado original, el que se ve atenuado debajo con su nombre. En el modo Reacción, «Verde» es el fondo y «Rojo» es lo que hay que tocar.</small>
+          <button class="back" id="skin-multi" type="button">Elegir varias imágenes a la vez</button>
+        </div>
+        <p class="skin-msg" id="skin-msg" aria-live="polite"></p>
+        <button class="play" id="skin-buy" type="button">Comprar</button>
+        <small>La skin se guarda solo en este dispositivo y no viaja a otros.</small>
+        <input type="file" id="skin-file" accept="image/*" hidden>
+        <input type="file" id="skin-files" accept="image/*" multiple hidden>
+      </div>
+
+      <!-- INVENTARIO: skins compradas; desde aquí se equipa la que quieras. -->
+      <div id="panel-inv" role="tabpanel" aria-labelledby="tab-inv" hidden>
+        <p class="skin-msg ok" id="inv-note" aria-live="polite"></p>
+        <div class="inv-list" id="inv-list"></div>
+        <small id="inv-foot">Las skins se guardan solo en este dispositivo.</small>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="modal" id="shop-dialog" aria-label="Tienda e inventario">
+    <div class="modal-head">
+      <div class="tabs" role="tablist" aria-label="Tienda e inventario">
+        <button class="tab" id="tab-shop" role="tab" type="button" aria-selected="true" aria-controls="panel-shop">Tienda</button>
+        <button class="tab" id="tab-inv" role="tab" type="button" aria-selected="false" aria-controls="panel-inv">Inventario</button>
+      </div>
+      <button class="back" id="shop-close" type="button">Cerrar</button>
+    </div>
+    <div class="modal-body">
+      <div class="wallet" role="group" aria-label="Tu saldo">
+        <span class="chip"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#F5B301"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#B57F00" stroke-width="2"/></svg><strong id="shop-coins">0</strong></span>
+        <span class="chip"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9z" fill="#2FB7F3"/><path d="M2 9h20M9 3l-3 6 6 12 6-12-3-6" fill="none" stroke="#0B7FB5" stroke-width="1.4" stroke-linejoin="round"/></svg><strong id="shop-diamonds">0</strong></span>
+      </div>
+      <!-- Aquí irán los artículos (skins para los cuadros). Cada artículo se añadirá dentro de #shop-items. -->
+      <div id="shop-items">
+        <p class="shop-empty"><b>Skins para los cuadros</b><br>Próximamente.</p>
+      </div>
+    </div>
+  </dialog>
+  <dialog class="modal confirm" id="confirm-dialog" aria-labelledby="confirm-title">
+    <div class="modal-body">
+      <h2 id="confirm-title">¿Volver al menú?</h2>
+      <p id="confirm-text">Se perderá el progreso de esta partida.</p>
+      <div class="confirm-actions">
+        <button class="back" id="confirm-no" type="button">Seguir jugando</button>
+        <button class="play" id="confirm-yes" type="button">Volver al menú</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog class="modal" id="badges-dialog" aria-labelledby="badges-title">
+    <div class="modal-head">
+      <h2 id="badges-title">Insignias</h2>
+      <button class="back" id="badges-close" type="button">Cerrar</button>
+    </div>
+    <div class="modal-body">
+      <p class="badges-total" id="badges-total"></p>
+      <div class="badges-grid" id="badges-list"></div>
+      <small>Cuentan todos los niveles que completes en Pares, Dos colores y Reacción. Al terminar la partida se te entregan las que hayas conseguido.</small>
+    </div>
+  </dialog>
+
+  <dialog class="modal award" id="award-dialog" aria-labelledby="award-title">
+    <div class="award-body">
+      <p class="award-kicker">¡Nueva insignia!</p>
+      <div class="award-stage">
+        <div class="award-glow" aria-hidden="true"></div>
+        <i class="spark s1" aria-hidden="true"></i><i class="spark s2" aria-hidden="true"></i><i class="spark s3" aria-hidden="true"></i>
+        <i class="spark s4" aria-hidden="true"></i><i class="spark s5" aria-hidden="true"></i><i class="spark s6" aria-hidden="true"></i>
+        <div class="award-badge" id="award-badge"></div>
+      </div>
+      <h2 id="award-title"></h2>
+      <p id="award-text"></p>
+      <button class="play" id="award-ok" type="button">Continuar</button>
+    </div>
+  </dialog>
+</main>
+<script src="sounds.js"></script>
+<script src="modes.js"></script>
+<script src="game.js"></script>
+<script>
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  }
+</script>
+</body>
+</html>
